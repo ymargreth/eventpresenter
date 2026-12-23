@@ -32,7 +32,11 @@
 
 				<div class="section-title">UPCOMING EVENTS</div>
 				<div id="links" class="hidden"></div>
-				<div id="events"></div>
+				<div id="events">
+					<div id="eventsUpcoming"></div>
+					<div class="section-title">PAST EVENTS</div>
+					<div id="eventsPast"></div>
+				</div>
 				<div id="flyer" class="hidden"></div>
 
 				<div class="section-title">STAY IN TOUCH!</div>
@@ -61,8 +65,8 @@
 				loadOverview();
 			} else if (query === "qr") {
 				loadQrGenerator();
-			} else if (query === "dashboard") {
-				loadDashboard();
+			} else if (query === "upcoming") {
+				loadUpcomingEvents();
 			} else if (query === "admin") {
 				loadAdminPanel();
 			} else if (query.match(/\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/)) {

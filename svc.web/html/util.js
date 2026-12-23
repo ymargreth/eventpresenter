@@ -58,33 +58,46 @@ async function loadQrGenerator() {
 	}
 }
 
-async function loadDashboard() {
+async function loadOverview() {
 	try {
 		qrOptions = await fetchJSON("sgc-qr");
-		document.title = "Event Overview · Event Presenter";
+		//document.title = "Overview · Event Presenter";
 		document.getElementById("title").textContent = "Event Overview";
 		const events = await fetchJSON("events");
+		console.log("Loaded events:", events);
+
+		// hide the header
+		document.getElementById("header")?.classList.add("hidden");
 
 		const container = document.getElementById("events");
-		container.innerHTML = "";
+		const containerUpcoming = document.getElementById("eventsUpcoming");
+		const containerPast = document.getElementById("eventsPast");
+
+		containerUpcoming.innerHTML = "";
+		containerPast.innerHTML = "";
 
 		const now = new Date();
 
-		const upcoming = events
+		const eventsVisible = events
 			.map((e) => ({ ...e, dateObj: new Date(e.date) }))
-			.filter((e) => e.dateObj >= now && e.visible)
+			.filter((e) => e.visible)
 			.sort((a, b) => a.dateObj - b.dateObj);
 
-		const past = events.filter((e) => !upcoming.includes(e) && e.visible);
+		console.debug("Visible events:", eventsVisible);
 
-		if (upcoming.length === 0) {
-			container.innerHTML = "<div class='event'>No upcoming events</div>";
-			return;
+		const eventsUpcoming = eventsVisible.filter((e) => e.dateObj >= now);
+
+		// const eventsPast = eventsVisible.filter((e) => !eventsUpcoming.includes(e) && e.visible);
+
+		if (eventsUpcoming.length === 0) {
+			document.getElementById("eventsUpcoming").innerHTML =
+				"<div class='event'></br><i>No upcoming events...</i></br></div>";
+			// return;
 		}
 
 		document.querySelector(".section-title").textContent = "UPCOMING EVENTS";
 
-		upcoming.forEach((e) => {
+		eventsVisible.forEach((e) => {
 			const location = e.location ? ` @ ${e.location}` : "";
 			const page = `/?q=${e.date}`;
 			const qrCode = generateQR(e.date);
@@ -92,12 +105,16 @@ async function loadDashboard() {
 			el.className = "event-item";
 
 			el.innerHTML = `
-									<div class="event link" style="width: 100%; text-align: left;" onclick="window.open('${page}', '_blank')">
+									<div class="event link" style="width: 100%;" onclick="window.open('${page}', '_blank')">
                   	<div class="event-title">${e.name}</div>
                   	<div class="event-meta">${e.date} ·${location}</div>
 									</div>
 								`;
-			container.appendChild(el);
+			if (e.dateObj >= now) {
+				containerUpcoming.appendChild(el);
+			} else {
+				containerPast.insertBefore(el, containerPast.firstChild);
+			}
 		});
 	} catch (err) {
 		document.getElementById("events").innerHTML =
@@ -106,10 +123,11 @@ async function loadDashboard() {
 	}
 }
 
-async function loadOverview() {
+async function loadUpcomingEvents() {
 	try {
 		qrOptions = await fetchJSON("sgc-qr");
 		const events = await fetchJSON("events");
+		console.log("Loaded events:", events);
 
 		const container = document.getElementById("events");
 		container.innerHTML = "";
@@ -183,6 +201,7 @@ async function loadSocials() {
 
 async function loadFlyer(shareLink) {
 	if (!shareLink) {
+		console.debug("No flyer link provided, hiding flyer section");
 		document.getElementById("flyer").classList.add("hidden");
 		return;
 	}
@@ -199,6 +218,7 @@ async function loadEvent(dateStr) {
 			events.find((e) => e.date === dateStr)
 		);
 		const eventDate = new Date(dateStr);
+		const past = eventDate < new Date();
 
 		if (!event) {
 			console.error(`No Event found for date: ${eventDate.toDateString()}`);
@@ -227,29 +247,40 @@ async function loadEvent(dateStr) {
 		document.getElementById("tagline").textContent =
 			`${event.location ? `${event.location} · ` : ""}${event.city}`;
 
-		document.getElementById("ticket-link").href = event.links.ticket || "#";
+		const ticketLink = document.getElementById("ticket-link");
+		if (past) {
+			document.querySelector(".section-title").classList.add("hidden");
+			if (event.links.gallery) {
+				ticketLink.href = event.links.gallery || "#";
+				ticketLink.textContent = "Photo Gallery";
+			} else {
+				ticketLink.classList.add("hidden");
+			}
+		} else {
+			ticketLink.href = event.links.ticket || "#";
+			ticketLink.textContent = "Get Your Ticket Now!";
 
-		document.querySelector(".section-title").textContent = "MORE INFOS";
+			document.querySelector(".section-title").textContent = "MORE INFOS";
 
-		const container = document.getElementById("links");
-		container.innerHTML = "";
+			const container = document.getElementById("links");
+			container.innerHTML = "";
 
-		for (const [key, link] of Object.entries(event.links)) {
-			if (key !== "ticket" && key !== "flyer") {
-				const el = document.createElement("a");
-				el.className = "block link";
-				el.href = link;
-				el.target = "_blank";
+			for (const [key, link] of Object.entries(event.links)) {
+				if (key !== "ticket" && key !== "flyer") {
+					const el = document.createElement("a");
+					el.className = "block link";
+					el.href = link;
+					el.target = "_blank";
 
-				el.innerHTML =
-					key === "map" ?
-						"Open Location in Maps"
-					:	key.charAt(0).toUpperCase() + key.slice(1);
+					el.innerHTML =
+						key === "map" ?
+							"Open Location in Maps"
+						:	key.charAt(0).toUpperCase() + key.slice(1);
 
-				container.appendChild(el);
+					container.appendChild(el);
+				}
 			}
 		}
-
 		loadFlyer(event.links.flyer || false);
 	} catch (err) {
 		document.getElementById("links").innerHTML =
@@ -268,25 +299,25 @@ function toggleDropdown(date) {
 // Close the dropdown menu if the user clicks outside of it
 window.onclick = function (event) {
 	var openDropdown = document.querySelector(".dropdown-content.open");
-	console.log(openDropdown, event.target);
+	console.debug(openDropdown, event.target);
 	if (!openDropdown) {
-		console.log("No open dropdown found", event.target, openDropdown?.id);
+		console.debug("No open dropdown found", event.target, openDropdown?.id);
 		return;
 	}
 	if (event.target.id.endsWith(openDropdown.id.substring(16))) {
-		console.log(
+		console.debug(
 			"Clicked on open dropdown element",
 			event.target,
 			openDropdown.id
 		);
 		if (event.target.tagName === "A") {
-			console.log("Clicked on dropdown link", event.target);
+			console.debug("Clicked on dropdown link", event.target);
 			openModal(event.target.dataset.function, event.target.dataset.event);
 		} else {
 			return;
 		}
 	} else {
-		console.log(
+		console.debug(
 			"Clicked outside of open dropdown",
 			event.target,
 			openDropdown.id
