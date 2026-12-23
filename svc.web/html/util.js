@@ -58,7 +58,7 @@ async function loadQrGenerator() {
 	}
 }
 
-async function loadDashboard() {
+async function loadOverview() {
 	try {
 		qrOptions = await fetchJSON("sgc-qr");
 		//document.title = "Overview · Event Presenter";
@@ -123,7 +123,7 @@ async function loadDashboard() {
 	}
 }
 
-async function loadOverview() {
+async function loadUpcomingEvents() {
 	try {
 		qrOptions = await fetchJSON("sgc-qr");
 		const events = await fetchJSON("events");
